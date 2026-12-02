@@ -173,6 +173,9 @@ async function prepare() {
       await source.locator('#file').setInputFiles(resolve(directory, `Output/bookmark-${kind}-original.4wp`));
       const native = rangeReport.management.operations.find(item => item.name === kind);
       await expect(source.locator('#save-state')).toHaveText('Ready');
+      // The page starts as the sample document and already reads Ready, so also wait for the import to replace it;
+      // otherwise the late render discards the selection made next.
+      await expect(source.locator('#paper')).not.toContainText('NORTH ROOM');
       const select = async (start, end = start) => {
         await source.locator('#paper [data-run]').first().evaluate((element, [start, end]) => {
           element.focus();
