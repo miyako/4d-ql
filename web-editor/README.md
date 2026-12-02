@@ -1799,6 +1799,8 @@ archive. Large documents/images may reach browser storage quotas sooner.
 
 ## Verify
 
+Accessibility, locale, theme and mobile audit notes and limits: [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md).
+
 ```sh
 npm test
 npx playwright install chromium

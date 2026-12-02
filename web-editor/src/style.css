@@ -1,7 +1,7 @@
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #233247; background: #f0f4f9; font-synthesis: none;
-  --surface: #fff; --muted: #62738a; --border: #dbe3ee; --accent: #2775c3;
+  --surface: #fff; --muted: #586a82; --border: #dbe3ee; --accent: #1f6bb8;
   --soft: #edf3fb; --shadow: 0 12px 48px #2437520b;
 }
 :root[data-theme="dark"] {
@@ -75,6 +75,7 @@ button[aria-pressed="mixed"] { background: linear-gradient(135deg, var(--surface
 .color-control { display: flex; align-items: center; width: 32px; }
 input[type="color"] { width: 30px; height: 30px; padding: 3px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
 .paper-surround { padding: 36px; background: var(--soft); overflow: auto; min-height: 610px; max-height: 75vh; }
+.paper, .browser-page, .browser-appendix { --surface: #fff; --muted: #586a82; --border: #dbe3ee; --accent: #1f6bb8; --soft: #edf3fb; }
 .paper { background: #fff; color: #222; color-scheme: light; min-height: 700px; max-width: 794px; min-width: 260px; margin: 0 auto; padding: 64px 60px; box-shadow: 0 3px 14px #0000000e; font: 16px/1.5 Georgia, serif; overflow-wrap: anywhere; }
 .paper p { min-height: 1.5em; }
 .paper .text-run[contenteditable] { border-radius: 2px; white-space: pre-wrap; }
