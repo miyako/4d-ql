@@ -68,19 +68,16 @@ macOS with the **full** 4D app (not `tool4d`), no other 4D app running, a headed
 evidence directory and a free port other than 4179/4190. `scripts/run-native-pipeline.sh` and
 `scripts/seal-evidence.py` (#79) run and seal the full gate. CI (`web-editor.yml`, `ci.yml`) does not replace it.
 
-## Delivery: the owner's decision
+## Delivery: decision (owner, 2026-12-04)
 
-The demo is deployed to GitHub Pages from `main` by `web-editor-pages.yml` (last run on `48e0b04`, 2026-11-26,
-succeeded; `https://miyako.github.io/4d-ql/` answered HTTP 200 on 2026-12-04). Options:
+**Both.** The Pages demo stays: `web-editor-pages.yml` deploys `main` to `https://miyako.github.io/4d-ql/` (last run
+on `48e0b04`, 2026-11-26, succeeded; the site answered HTTP 200 on 2026-12-04). In addition, versioned releases are
+wanted: a tagged GitHub release carrying a checksummed archive of the built static app (`web-editor/dist/` with its
+third-party notices) for self-hosting and offline use.
 
-| Option | What it means | Cost |
-| --- | --- | --- |
-| A. Pages demo is the delivery (status quo) | Every qualifying `main` push redeploys; no versioned artifact | None; users cannot pin a version or run offline from a download |
-| B. Tagged release with a built `dist/` archive | Versioned, checksummed zip of the static app plus notices, attached to a GitHub release; Pages may continue | A release workflow and a versioning/changelog convention |
-| C. Both | Pages for trying it, tagged archive for self-hosting and offline use | B's cost |
-
-Nothing here tags, publishes or merges. A tag or release needs the owner's explicit go, and each deploy of new
-`main` content should follow the PR checks and, for layout-affecting changes, the native gate.
+Not yet done: the release workflow, the versioning/changelog convention and the first tag. Creating a tag or release,
+and merging, each need the owner's explicit go. Each release should follow green PR checks and, for layout-affecting
+changes, the native gate on the release source.
 
 ## Remaining backlog (not release blockers)
 
