@@ -1842,8 +1842,11 @@ async function start() {
       $('recovery-notice').hidden = false;
       setDraftStatus('draftSaved');
     }
-  } catch (error) { showError(error); }
-  finally {
+  } catch (error) {
+    // Whatever is wrong with the stored record, say that recovery data is unusable, not that a document is invalid.
+    showError(new DocumentError('storageError'));
+    console.warn('Recovery record could not be restored', error);
+  } finally {
     storageReady = true;
     document.querySelector('#app').inert = false;
     $('new').disabled = false;
