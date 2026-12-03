@@ -45,7 +45,7 @@ function ruledGaps(path, pages, paper, columns) {
 
 export async function prepareColumnCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/paged-column-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 7);
   const results = [];
   for (const item of report.cases) {

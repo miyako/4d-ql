@@ -19,7 +19,7 @@ import { prepareColruleCases } from './native-colrule-cases.mjs';
 
 export async function preparePagedCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/paged-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 4);
   const results = [];
   const tokens = words => words.filter(word => /^S[12](?:FIRST|LEFT|RIGHT|DEFAULT)(?:HEADER|FOOTER)$/.test(word)).sort();
@@ -120,7 +120,7 @@ export async function preparePagedCases(directory, cases, browser, url, download
 
 async function preparePagedTableCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/paged-table-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 3);
   const results = [];
   const rowTokens = text => text.match(/TABROW\d+/g) || [];
@@ -250,7 +250,7 @@ export function verifyPagedTableCase(entry, actual) {
 
 async function prepareExpandedCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/expanded-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 3);
   const results = [];
   for (const item of report.cases) {

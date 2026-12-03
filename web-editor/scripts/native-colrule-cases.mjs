@@ -61,7 +61,7 @@ function gapPaint(vectors, gap, minimum) {
 
 export async function prepareColruleCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/colrule-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.deepEqual(report.cases.map(item => item.name), Object.keys(colruleShapes));
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/colrule-errors.json'), 'utf8')), []);
   const results = [];

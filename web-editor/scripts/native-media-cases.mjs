@@ -15,7 +15,7 @@ const selection = (end = 3) => ({ startRun: 0, start: 0, endRun: 0, end });
 
 export async function prepareMediaCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/media-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 7);
   for (const item of report.cases) {
     assert.equal(item.stages.length, 7);

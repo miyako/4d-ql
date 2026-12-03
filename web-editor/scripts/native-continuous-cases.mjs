@@ -21,7 +21,7 @@ const headerTokens = words => words.filter(word => /^S\d(?:DEFAULT|FIRST|LEFT|RI
 
 export async function prepareContinuousCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/continuous-paged-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 14);
   const results = [];
   for (const item of report.cases) {
