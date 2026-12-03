@@ -1516,6 +1516,21 @@ The default project site URL is `https://miyako.github.io/4d-ql/`. Vite emits
 relative asset URLs so the same build works at that project path or a custom
 domain. Deploy the entire `dist/` directory, including its license notices.
 
+## Tagged release archive
+
+Alongside the Pages demo, a maintainer can publish a versioned archive for self-hosting or offline use.
+[`web-editor-release.yml`](../.github/workflows/web-editor-release.yml) runs on a tag named `web-editor-vX.Y.Z`
+(the Swift app's `v*.*.*` tags use `release.yml`). `X.Y.Z` must equal `version` in `web-editor/package.json`, and the
+tagged commit must be on `main`. It runs `npm test`, builds, packages `dist/` with
+[`scripts/package-web-editor.py`](../scripts/package-web-editor.py) into a reproducible
+`4wp-editor-X.Y.Z.zip` plus `SHA256SUMS` (including `THIRD_PARTY_NOTICES.txt`), verifies it and creates a GitHub
+release. The workflow does not run the full-4D native gate or the headed print checks; run and record those for the
+release source separately (`docs/COMPATIBILITY.md`).
+
+Dry run without a release: **Actions > Release web editor > Run workflow** with a tag name; the archive is uploaded as
+a workflow artifact only. To release: bump `version` in `web-editor/package.json` in a reviewed PR, merge, then push the
+tag. Never tag without the owner's go.
+
 ## Editing
 
 The app opens with **North Room**, a fictional concept brief for a neighbourhood
