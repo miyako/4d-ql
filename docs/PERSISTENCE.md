@@ -17,12 +17,10 @@ bounded to 4 MiB of version XML). The downloaded `.4wp` is the only durable outp
 | Reload | Document, undo stack, redo stack and named versions are restored; untouched imports still download byte-identical | `upgrades.spec.js` draft recovery; `storage.spec.js` undo/redo, byte-identical |
 | Stored record unreadable or invalid | Notice says recovery data is unusable (not "invalid document"); editing starts from a blank state | `storage.spec.js` corrupt record |
 
-### Open decision (not changed)
+### Decision: unreadable record is replaced (owner, 2026-12-03)
 
-When the stored record is unreadable, the **next edit replaces it** after the one-time notice. That loses
-data that might have been recoverable by other tools. A non-destructive alternative (keep the bad record
-until the user confirms, or write to a second slot) is a user-visible policy change and needs the owner's
-agreement. Competing tabs already follow a "never overwrite the newer session" policy.
+When the stored record is unreadable, the next edit replaces it after the one-time notice. The owner chose to
+keep this policy. Competing tabs follow a stricter policy: a stale tab never overwrites the newer session.
 
 ## Archive import and export
 
