@@ -1131,7 +1131,12 @@ window.addEventListener('afterprint', () => {
   printRoot = null;
   printStyle.textContent = '';
 });
-$('dismiss-error').onclick = () => { errorCode = null; $('error').hidden = true; };
+$('dismiss-error').onclick = () => {
+  errorCode = null;
+  $('error').hidden = true;
+  // The focused button just disappeared: keep keyboard focus in the editing area, or on Open when there is none.
+  ($('paper').querySelector('[contenteditable]') || $('open')).focus();
+};
 $('settings-toggle').onclick = () => {
   $('settings').hidden = !$('settings').hidden;
   $('settings-toggle').setAttribute('aria-expanded', String(!$('settings').hidden));
