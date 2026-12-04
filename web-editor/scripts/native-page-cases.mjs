@@ -43,7 +43,7 @@ function assertPreserved(source, edited) {
 
 export async function preparePageCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/page-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102', 'Page evidence must use installed full 4D 21.2');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'), 'Page evidence must use installed full 4D 21.2');
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/page-errors.json'), 'utf8')), [], 'Native page probe errors');
   for (const item of report.validation) assert.equal(item.errors.length, item.value < 0 ? 1 : 0, 'Native validation oracle');
   const dom = new JSDOM();

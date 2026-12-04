@@ -23,7 +23,7 @@ function caret(model, point) {
 
 export async function prepareSectionCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/section-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 27);
   assert.equal(report.names.length, 17);
   assert(report.names.some(item => item.name.includes("'") && item.name !== item.reopened), 'Missing native quoted-name roundtrip counterexample');

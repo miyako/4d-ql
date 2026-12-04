@@ -84,7 +84,7 @@ export function nativeStoredColumns(document, grid) {
 
 export async function prepareNowitnessCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/nowitness-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.deepEqual(report.cases.map(item => item.name), Object.keys(nowitnessShapes));
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/nowitness-errors.json'), 'utf8')), []);
   const results = [];

@@ -59,7 +59,7 @@ function analyse(pages) {
 
 export async function prepareContgeomCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/contgeom-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.deepEqual(report.cases.map(item => item.name), Object.keys(contgeomShapes));
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/contgeom-errors.json'), 'utf8')), []);
   const results = [];

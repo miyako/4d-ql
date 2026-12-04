@@ -2,6 +2,9 @@
 # Run only the isolated, repository-owned test project in the full 4D application.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# WP_NATIVE_VERSION overrides the expected Application version(*) string (default F0012102, 4D 21.2).
+# It must equal what the tested build actually reports; never set it to make a failing build pass.
+export WP_NATIVE_VERSION=${WP_NATIVE_VERSION:-F0012102}
 FOURD=${FOURD:-"/Applications/4D 21.2/4D.app/Contents/MacOS/4D"}
 DEST=${1:?Usage: bash scripts/check-web-editor-native.sh OUTPUT_DIRECTORY [--continuous-probe|--cell-list-probe|--colspan-probe|--rowspan-probe|--nowitness-probe|--objpage-probe|--contheader-probe|--contgeom-probe|--coltable-probe|--colrule-probe|--recheck]}
 [ "${2:-}" = "" ] || [ "$2" = "--continuous-probe" ] || [ "$2" = "--cell-list-probe" ] || [ "$2" = "--colspan-probe" ] || [ "$2" = "--rowspan-probe" ] || [ "$2" = "--nowitness-probe" ] || [ "$2" = "--objpage-probe" ] || [ "$2" = "--contheader-probe" ] || [ "$2" = "--contgeom-probe" ] || [ "$2" = "--coltable-probe" ] || [ "$2" = "--colrule-probe" ] || [ "$2" = "--recheck" ] || { echo "Unknown native gate mode." >&2; exit 1; }
@@ -75,7 +78,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "colrule-errors.json").read_text())
 report = json.loads((root / "colrule-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 36:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 36:
     raise SystemExit("Native column rule probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native column rule evidence retained in $DEST"
@@ -90,7 +93,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "coltable-errors.json").read_text())
 report = json.loads((root / "coltable-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 20:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 20:
     raise SystemExit("Native multi-column table probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native multi-column table evidence retained in $DEST"
@@ -105,7 +108,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "contgeom-errors.json").read_text())
 report = json.loads((root / "contgeom-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 24:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 24:
     raise SystemExit("Native continuous-section geometry probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native continuous-section geometry evidence retained in $DEST"
@@ -120,7 +123,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "contheader-errors.json").read_text())
 report = json.loads((root / "contheader-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 17:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 17:
     raise SystemExit("Native continuous-section area probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native continuous-section area evidence retained in $DEST"
@@ -135,7 +138,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "objpage-errors.json").read_text())
 report = json.loads((root / "objpage-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 11:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 11:
     raise SystemExit("Native object pagination probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native object pagination evidence retained in $DEST"
@@ -150,7 +153,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "nowitness-errors.json").read_text())
 report = json.loads((root / "nowitness-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 14:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 14:
     raise SystemExit("Native no-witness probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native no-witness evidence retained in $DEST"
@@ -165,7 +168,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "rowspan-errors.json").read_text())
 report = json.loads((root / "rowspan-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 13:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 13:
     raise SystemExit("Native rowspan probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native rowspan evidence retained in $DEST"
@@ -180,7 +183,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "colspan-errors.json").read_text())
 report = json.loads((root / "colspan-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 10:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 10:
     raise SystemExit("Native colspan probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native colspan evidence retained in $DEST"
@@ -195,7 +198,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "cell-list-errors.json").read_text())
 report = json.loads((root / "cell-list-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 18:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 18:
     raise SystemExit("Native cell list probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native cell list evidence retained in $DEST"
@@ -210,7 +213,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "continuous-paged-errors.json").read_text())
 report = json.loads((root / "continuous-paged-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 14:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 14:
     raise SystemExit("Native continuous seam probe failed: " + json.dumps(errors, ensure_ascii=False))
 PY
   echo "Independent native continuous seam evidence retained in $DEST"
@@ -225,7 +228,7 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "media-errors.json").read_text())
 report = json.loads((root / "media-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 7:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 7:
     raise SystemExit("Native media probe failed: " + json.dumps(errors, ensure_ascii=False))
 for case in report["cases"]:
     stages = case["stages"]
@@ -234,7 +237,7 @@ for case in report["cases"]:
     if any(stage["stats"]["body"] != stages[0]["stats"]["body"] for stage in stages):
         raise SystemExit("Native object mutation changed the body tape or bookmarks.")
 objects = json.loads((root / "object-report.json").read_text())
-if objects.get("version") != "F0012102" or len(objects.get("cases", [])) != 3:
+if objects.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(objects.get("cases", [])) != 3:
     raise SystemExit("Missing independent native object lifecycle evidence.")
 for case in objects["cases"]:
     stages = case["stages"]
@@ -253,14 +256,14 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "header-errors.json").read_text())
 report = json.loads((root / "header-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 7:
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 7:
     raise SystemExit("Native header/footer probe failed: " + json.dumps(errors, ensure_ascii=False))
 if [error["code"] for error in report.get("bookmarkErrors", [])] != [110]:
     raise SystemExit("Missing native header-bookmark rejection evidence.")
 if any(len(case.get("stages", [])) != 14 for case in report["cases"]):
     raise SystemExit("Missing native header/footer mutation stages.")
 variants = json.loads((root / "variant-report.json").read_text())
-if variants.get("version") != "F0012102" or len(variants.get("cases", [])) != 9 or any(
+if variants.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(variants.get("cases", [])) != 9 or any(
     len(case.get("stages", [])) != 13 for case in variants["cases"]
 ):
     raise SystemExit("Missing native variant copy/removal/positioning evidence.")
@@ -279,7 +282,7 @@ errors = json.loads((root / "layout-errors.json").read_text())
 if errors:
     raise SystemExit("Native column/tab probe failed: " + json.dumps(errors, ensure_ascii=False))
 report = json.loads((root / "layout-report.json").read_text())
-if report.get("version") != "F0012102" or len(report.get("cases", [])) != 49:
+if report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 49:
     raise SystemExit("Missing column/tab cases or unexpected full-4D version; no native pass is claimed.")
 PY
 run_4d wp_section_check section-native.log
@@ -294,7 +297,7 @@ errors = json.loads((root / "section-errors.json").read_text())
 if errors:
     raise SystemExit("Native section probe failed: " + json.dumps(errors, ensure_ascii=False))
 report = json.loads((root / "section-report.json").read_text())
-if report.get("version") != "F0012102" or len(report.get("cases", [])) != 27:
+if report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 27:
     raise SystemExit("Missing section cases or unexpected full-4D version; no native pass is claimed.")
 PY
 run_4d wp_page_check page-native.log
@@ -309,24 +312,24 @@ import sys
 root = pathlib.Path(sys.argv[1]) / "Output"
 errors = json.loads((root / "print-errors.json").read_text())
 report = json.loads((root / "paged-report.json").read_text())
-if errors or report.get("version") != "F0012102" or len(report.get("cases", [])) != 4 or any(
+if errors or report.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(report.get("cases", [])) != 4 or any(
     len(case.get("stages", [])) != 2 for case in report["cases"]
 ):
     raise SystemExit("Native paged oracle failed: " + json.dumps(errors, ensure_ascii=False))
 expanded = json.loads((root / "expanded-report.json").read_text())
-if expanded.get("version") != "F0012102" or len(expanded.get("cases", [])) != 3:
+if expanded.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(expanded.get("cases", [])) != 3:
     raise SystemExit("Missing independent expanded pagination originals/targets.")
 tables = json.loads((root / "paged-table-report.json").read_text())
-if tables.get("version") != "F0012102" or len(tables.get("cases", [])) != 3:
+if tables.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(tables.get("cases", [])) != 3:
     raise SystemExit("Missing independent paged table originals, getters and PDF references.")
 columns = json.loads((root / "paged-column-report.json").read_text())
-if columns.get("version") != "F0012102" or len(columns.get("cases", [])) != 7:
+if columns.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(columns.get("cases", [])) != 7:
     raise SystemExit("Missing independent paged column originals, getters and PDF references.")
 continuous = json.loads((root / "continuous-paged-report.json").read_text())
-if continuous.get("version") != "F0012102" or len(continuous.get("cases", [])) != 14:
+if continuous.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(continuous.get("cases", [])) != 14:
     raise SystemExit("Missing independent continuous section originals, getters and PDF references.")
 cell_lists = json.loads((root / "cell-list-report.json").read_text())
-if cell_lists.get("version") != "F0012102" or len(cell_lists.get("cases", [])) != 18:
+if cell_lists.get("version") != __import__("os").environ.get("WP_NATIVE_VERSION", "F0012102") or len(cell_lists.get("cases", [])) != 18:
     raise SystemExit("Missing independent cell list originals, getters and PDF references.")
 PY
 run_4d wp_range_check range-native.log

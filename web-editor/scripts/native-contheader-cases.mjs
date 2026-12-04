@@ -49,7 +49,7 @@ function analyse(pages) {
 
 export async function prepareContheaderCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/contheader-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.deepEqual(report.cases.map(item => item.name), Object.keys(contheaderShapes));
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/contheader-errors.json'), 'utf8')), []);
   const results = [];

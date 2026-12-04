@@ -54,7 +54,7 @@ function imagesPerPage(path, count) {
 
 export async function prepareObjpageCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/objpage-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.deepEqual(report.cases.map(item => item.name), Object.keys(objpageShapes));
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/objpage-errors.json'), 'utf8')), []);
   const results = [];

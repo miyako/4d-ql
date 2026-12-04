@@ -24,7 +24,7 @@ const marker = (item, column, index) => {
 
 export async function prepareCellListCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/cell-list-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 18);
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/cell-list-errors.json'), 'utf8')), []);
   const results = [];

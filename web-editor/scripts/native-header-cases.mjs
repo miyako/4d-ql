@@ -154,7 +154,7 @@ export async function prepareVariantCases(directory, cases, browser, url, downlo
 
 export async function prepareHeaderCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/header-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.deepEqual(JSON.parse(await readFile(resolve(directory, 'Output/header-errors.json'), 'utf8')), []);
   assert.deepEqual(report.bookmarkErrors.map(error => error.code), [110], 'Native header bookmarks must fail explicitly');
   const dom = new JSDOM();

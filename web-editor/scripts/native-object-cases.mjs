@@ -24,7 +24,7 @@ const placement = (stage, kind, id) => ({
 
 export async function prepareObjectCases(directory, cases, browser, url, download) {
   const report = JSON.parse(await readFile(resolve(directory, 'Output/object-report.json'), 'utf8'));
-  assert.equal(report.version, 'F0012102');
+  assert.equal(report.version, (process.env.WP_NATIVE_VERSION || 'F0012102'));
   assert.equal(report.cases.length, 3);
   const dom = new JSDOM();
   for (const key of ['document', 'DOMParser', 'XMLSerializer']) globalThis[key] = dom.window[key];
