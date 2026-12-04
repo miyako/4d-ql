@@ -63,12 +63,10 @@ enum LabelPreviewRenderer {
         }
         var html = """
         <style>
-        \(CanvasZoomControls.css(kind: "form"))
         .label-preview .form-scroll{overflow:auto;max-height:680px;border:1px solid var(--border);margin-bottom:16px}
         .label-preview .form-scroll>svg{display:block;max-width:none;width:calc(var(--form-width)*var(--form-scale,1));height:calc(var(--form-height)*var(--form-scale,1))}
         </style><div class="label-preview form-zoom">
         """
-        html += CanvasZoomControls.render(kind: "form", identifier: identifier, viewport: ".form-zoom-content", scaleProperty: "--form-scale")
         html += "<div class=\"form-zoom-content\"><svg width=\"0\" height=\"0\" aria-hidden=\"true\" style=\"position:absolute\"><defs>"
         html += "<clipPath id=\"\(clip)\"><rect width=\"\(n(l.width))\" height=\"\(n(l.height))\"/></clipPath>"
         html += "<g id=\"\(symbol)\" clip-path=\"url(#\(clip))\"><rect width=\"\(n(l.width))\" height=\"\(n(l.height))\" fill=\"white\"/>\(artwork)</g>"

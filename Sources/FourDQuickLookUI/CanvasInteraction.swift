@@ -22,70 +22,16 @@ enum CanvasInteraction {
             state.root.style.setProperty(state.scaleProperty, String(scale));
             viewport.scrollLeft = contentX * scale - x;
             viewport.scrollTop = contentY * scale - y;
-            state.slider.value = String(Math.log(scale));
-            state.output.value = `${Math.round(scale * 100)}%`;
-            state.slider.setAttribute('aria-valuetext', state.output.value);
-        }
-        function centeredZoom(state, scale) {
-            const viewport = state.viewport;
-            if (!viewport) return;
-            const rect = viewport.getBoundingClientRect();
-            zoom(state, scale, rect.left + viewport.clientLeft + viewport.clientWidth / 2,
-                 rect.top + viewport.clientTop + viewport.clientHeight / 2);
         }
         for (const root of document.querySelectorAll('.structure-diagram, .form-zoom')) {
             const kind = root.matches('.form-zoom') ? 'form' : 'diagram';
             const viewports = [...root.querySelectorAll(kind === 'form' ? '.form-scroll' : '.diagram-viewport')];
-            const controls = root.querySelector(`.${kind}-zoom-controls`);
-            if (!viewports.length || !controls) continue;
+            if (!viewports.length) continue;
             const state = {
                 root, scale:1, scaleProperty:`--${kind}-scale`,
                 // A form keeps one zoom level across its platform, appearance and page switches.
                 get viewport() { return viewports.find(viewport => viewport.getClientRects().length); }
             };
-            const label = document.createElement('label');
-            label.textContent = 'Zoom ';
-            const slider = document.createElement('input');
-            slider.type = 'range';
-            slider.min = String(Math.log(minimum));
-            slider.max = String(Math.log(maximum));
-            slider.step = 'any';
-            slider.value = '0';
-            slider.setAttribute('aria-label', kind === 'form' ? 'Form zoom' : 'Diagram zoom');
-            slider.setAttribute('aria-valuetext', '100%');
-            state.slider = slider;
-            const output = document.createElement('output');
-            output.value = '100%';
-            state.output = output;
-            label.append(slider);
-            const button = (text, description, action) => {
-                const element = document.createElement('button');
-                element.type = 'button';
-                element.textContent = text;
-                element.setAttribute('aria-label', description);
-                element.addEventListener('click', action);
-                return element;
-            };
-            controls.replaceChildren(
-                button('-', `Zoom ${kind} out`, () => centeredZoom(state, state.scale / 1.2)),
-                label,
-                button('+', `Zoom ${kind} in`, () => centeredZoom(state, state.scale * 1.2)),
-                output,
-                button('100%', `Reset ${kind} zoom`, () => centeredZoom(state, 1))
-            );
-            root.querySelectorAll(`.${kind}-zoom-choice`).forEach(input => input.remove());
-            slider.addEventListener('input', () => centeredZoom(state, Math.exp(Number(slider.value))));
-            // Range controls use logarithmic positions so low zoom levels remain easy to adjust.
-            slider.addEventListener('keydown', event => {
-                let scale;
-                if (event.key === 'ArrowRight' || event.key === 'ArrowUp') scale = state.scale * 1.05;
-                if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') scale = state.scale / 1.05;
-                if (event.key === 'Home') scale = minimum;
-                if (event.key === 'End') scale = maximum;
-                if (scale === undefined) return;
-                event.preventDefault();
-                centeredZoom(state, scale);
-            });
             for (const viewport of viewports) {
                 viewport.style.touchAction = 'none';
                 viewport.style.overscrollBehavior = 'contain';

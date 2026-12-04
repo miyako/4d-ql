@@ -276,7 +276,8 @@ final class WriteProTests: XCTestCase {
         XCTAssertEqual(report.stats.first?.value, "A4")
         XCTAssertTrue(report.sections.contains { $0.title == "Formulas" })
         let page = HTMLRenderer().render(report)
-        XCTAssertTrue(page.contains("form-zoom-controls"))
+        XCTAssertTrue(page.contains("form-zoom"))
+        XCTAssertFalse(page.contains("form-zoom-controls"))
         XCTAssertTrue(page.contains("Original XHTML"))
         XCTAssertTrue(page.contains("base64,…"), "source view elides embedded pictures")
     }

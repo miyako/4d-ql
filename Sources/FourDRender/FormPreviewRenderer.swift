@@ -48,10 +48,8 @@ struct FormPreviewRenderer {
         let platforms = Self.platforms(preview)
         let content = platforms.count > 1 ? renderPlatforms(preview, platforms: platforms)
             : render(preview, themeGroup: "form-theme", images: true)
-        return "<style>.form-zoom{position:relative}\(CanvasZoomControls.css(kind: "form"))</style>"
+        return "<style>.form-zoom{position:relative}</style>"
             + "<div class=\"form-zoom\">"
-            + CanvasZoomControls.render(kind: "form", identifier: identifier,
-                                        viewport: ".form-zoom-content", scaleProperty: "--form-scale")
             + "<div class=\"form-zoom-content\">\(content)</div></div>"
     }
 

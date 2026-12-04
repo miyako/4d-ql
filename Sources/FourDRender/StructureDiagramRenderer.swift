@@ -44,8 +44,6 @@ struct StructureDiagramRenderer {
         let canvasWidth = max(200, (boxes.map { $0.x + $0.width }.max() ?? 0) + margin + 72)
         let canvasHeight = max(120, (boxes.map { $0.y + $0.height }.max() ?? 0) + margin)
         let description = "Structure diagram: \(summary). Relations connect field rows; unavailable fields connect to table headers. Underlined fields are primary keys; bold fields are indexed; italic table and field names are hidden."
-        html += CanvasZoomControls.render(kind: "diagram", identifier: identifier,
-                                          viewport: ".diagram-viewport", scaleProperty: "--diagram-scale")
         html += "<div class=\"diagram-viewport\" tabindex=\"0\" role=\"region\" aria-label=\"Scrollable structure diagram\">"
         html += "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"diagram-svg\" role=\"img\" aria-label=\"\(esc(description))\" width=\"\(n(canvasWidth))\" height=\"\(n(canvasHeight))\" viewBox=\"0 0 \(n(canvasWidth)) \(n(canvasHeight))\" style=\"--diagram-width:\(n(canvasWidth))px;--diagram-height:\(n(canvasHeight))px\"><title>\(esc(description))</title>"
         for (index, edge) in edges.enumerated() {
@@ -186,7 +184,6 @@ struct StructureDiagramRenderer {
 
     static let css = """
     .structure-diagram{position:relative}
-    \(CanvasZoomControls.css(kind: "diagram"))
     .diagram-viewport{max-width:100%;max-height:max(320px,calc(100vh - 180px));overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
     .diagram-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     .diagram-svg{display:block;max-width:none;width:calc(var(--diagram-width) * var(--diagram-scale,1));height:calc(var(--diagram-height) * var(--diagram-scale,1));font:12px "Helvetica Neue",Helvetica,sans-serif}

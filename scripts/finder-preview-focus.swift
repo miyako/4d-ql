@@ -116,10 +116,6 @@ func requireFinderActive() {
     }
 }
 
-func zoom() -> String? {
-    elements().compactMap { attribute($0, kAXValueAttribute) as? String }.first { $0.hasSuffix("%") }
-}
-
 func select(_ url: URL) throws {
     try run("""
     set targetItem to POSIX file \(quoted(url.path)) as alias
@@ -141,34 +137,17 @@ func select(_ url: URL) throws {
 }
 
 func check(_ phase: String) throws {
-    waitFor("catalog controls after \(phase)") {
-        named("Zoom diagram in") != nil
+    waitFor("catalog canvas after \(phase)") {
+        named("Scrollable structure diagram") != nil
             && elements().contains { attribute($0, kAXValueAttribute) as? String == catalog.lastPathComponent }
     }
-    guard let canvas = named("Scrollable structure diagram"), let before = zoom() else {
-        fail("No visible diagram or zoom output after \(phase).")
+    guard let canvas = named("Scrollable structure diagram") else {
+        fail("No visible diagram after \(phase).")
     }
-    let point = try center(canvas)
-    requireFinderActive()
-    guard let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved,
-                             mouseCursorPosition: point, mouseButton: .left),
-          let wheel = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
-                              wheelCount: 1, wheel1: 20, wheel2: 0, wheel3: 0) else {
-        fail("Could not create native wheel input.")
-    }
-    move.flags = []
-    move.post(tap: .cghidEventTap)
-    wheel.location = point
-    wheel.flags = .maskControl
-    wheel.post(tap: .cghidEventTap)
-    waitFor("Control-wheel zoom after \(phase)") { zoom().map { $0 != before } ?? false }
-    guard let reset = named("Reset diagram zoom") else { fail("The reset control disappeared.") }
-    try click(reset)
-    waitFor("first-click reset after \(phase)") { zoom() == "100%" }
-    guard let increase = named("Zoom diagram in") else { fail("The zoom-in control disappeared.") }
-    try click(increase)
-    waitFor("first-click zoom after \(phase)") { zoom() == "120%" }
-    print("Verified \(phase): native Control-wheel, reset, zoom-in (120%).")
+    // The zoom bar is gone; pinch and Control-scroll zoom are covered by PreviewWebViewTests.
+    // This check confirms the diagram canvas still presents and is reachable after \(phase).
+    _ = try center(canvas)
+    print("Verified \(phase): diagram canvas presented.")
 }
 
 do {

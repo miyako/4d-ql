@@ -98,9 +98,8 @@ public struct WriteProPresenter: ReportPresenter {
 
 enum WriteProPreviewRenderer {
     static func render(_ preview: WriteProPreview, identifier: String) -> String {
-        var html = "<style>\(CanvasZoomControls.css(kind: "form"))\(WriteProDocumentRenderer.css)</style>"
+        var html = "<style>\(WriteProDocumentRenderer.css)</style>"
         html += "<div class=\"wp-preview form-zoom\">"
-        html += CanvasZoomControls.render(kind: "form", identifier: identifier, viewport: ".form-zoom-content", scaleProperty: "--form-scale")
         html += "<div class=\"form-zoom-content\"><div class=\"form-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Document pages\">"
         html += "<div class=\"wp-pages\">\(preview.pages)</div></div></div></div>"
         return html
