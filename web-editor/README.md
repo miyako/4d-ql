@@ -1801,6 +1801,7 @@ archive. Large documents/images may reach browser storage quotas sooner.
 ## Verify
 
 Accessibility, locale, theme and mobile audit notes and limits: [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md).
+Persistence and export guarantees: [docs/PERSISTENCE.md](../docs/PERSISTENCE.md).
 
 ```sh
 npm test
