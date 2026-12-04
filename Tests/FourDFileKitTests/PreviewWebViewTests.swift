@@ -29,6 +29,20 @@ private final class PreviewMagnificationEvent: NSEvent {
 final class PreviewWebViewTests: XCTestCase {
     private var mouseEventNumber = 0
 
+    /// Sets an absolute zoom scale through the same Control-wheel path a pinch uses.
+    private static let zoomTo = """
+    const zoomTo = (root, viewport, property, target) => {
+        const current = parseFloat(root.style.getPropertyValue(property)) || 1;
+        const rect = viewport.getBoundingClientRect();
+        viewport.dispatchEvent(new WheelEvent('wheel', {
+            deltaY:-Math.log(target / current) / 0.01, ctrlKey:true,
+            clientX:rect.left + viewport.clientLeft + viewport.clientWidth / 2,
+            clientY:rect.top + viewport.clientTop + viewport.clientHeight / 2,
+            bubbles:true, cancelable:true
+        }));
+    };
+    """
+
     private func html() -> String {
         let nodes = [
             DiagramNode(id: "A", title: "First", fields: [], position: DiagramPosition(x: 0, y: 0)),
@@ -90,10 +104,6 @@ final class PreviewWebViewTests: XCTestCase {
             try click("label[for=\"\(id)\"]", in: webView, window: window)
             XCTAssertEqual(try evaluate("return document.getElementById('\(id)').checked;", in: webView) as? Bool, true, id)
         }
-        try click("button[aria-label=\"Zoom form in\"]", in: webView, window: window)
-        XCTAssertEqual(try evaluate("return document.querySelector('.form-zoom-controls output').value;", in: webView) as? String, "120%")
-        try click("button[aria-label=\"Reset form zoom\"]", in: webView, window: window)
-        XCTAssertEqual(try evaluate("return document.querySelector('.form-zoom-controls output').value;", in: webView) as? String, "100%")
     }
 
     private func click(_ selector: String, in webView: PreviewWebView, window: NSWindow) throws {
@@ -117,32 +127,6 @@ final class PreviewWebViewTests: XCTestCase {
         XCTAssertFalse(window.isKeyWindow)
     }
 
-    func testCatalogControlsSurviveNonKeyWindowReattachment() throws {
-        let webView = load()
-        let window = NSWindow(contentRect: webView.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = webView
-        window.orderFront(nil)
-        defer { window.close() }
-        _ = try evaluate("""
-        document.querySelector('button[aria-label="Zoom diagram in"]').click();
-        return true;
-        """, in: webView)
-
-        for _ in 0..<3 {
-            window.contentView = NSView(frame: webView.frame)
-            XCTAssertNil(webView.window)
-            window.contentView = webView
-            // Do not reload the document: Quick Look can reuse the existing preview.
-            try click("button[aria-label=\"Reset diagram zoom\"]", in: webView, window: window)
-            XCTAssertEqual(try evaluate("return document.querySelector('.diagram-zoom-controls output').value;",
-                                        in: webView) as? String, "100%")
-            try click("button[aria-label=\"Zoom diagram in\"]", in: webView, window: window)
-            XCTAssertEqual(try evaluate("return document.querySelector('.diagram-zoom-controls output').value;",
-                                        in: webView) as? String, "120%")
-        }
-    }
-
     func testLabelSheetArtworkAndZoomShareTheOwnedViewer() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".4lbp")
         try Data("""
@@ -161,18 +145,16 @@ final class PreviewWebViewTests: XCTestCase {
         const uses = canvases.map(svg => svg.querySelectorAll('use').length);
         const target = document.getElementById(canvases[0].querySelector('use').getAttribute('href').slice(1));
         const fill = getComputedStyle(target.querySelector(':scope > g > rect')).fill;
-        const slider = root.querySelector('input[type=range]');
-        slider.value = Math.log(2);
-        slider.dispatchEvent(new Event('input', {bubbles:true}));
+        \(Self.zoomTo)
+        zoomTo(root, root.querySelector('.form-scroll'), '--form-scale', 2);
         return {before, after:canvases.map(svg => svg.getBoundingClientRect().width),
-            uses, fill, output:root.querySelector('output').value,
+            uses, fill,
             linked:target.id === canvases[1].querySelector('use').getAttribute('href').slice(1)};
         """, in: webView) as? [String: Any])
         XCTAssertEqual(values["before"] as? [Double], [200, 460])
         XCTAssertEqual(values["after"] as? [Double], [400, 920])
         XCTAssertEqual(values["uses"] as? [Int], [1, 3])
         XCTAssertEqual(values["fill"] as? String, "rgb(255, 0, 0)")
-        XCTAssertEqual(values["output"] as? String, "200%")
         XCTAssertEqual(values["linked"] as? Bool, true)
         let point = try XCTUnwrap(evaluate("""
         const svg = document.querySelector('.label-preview .form-scroll>svg');
@@ -208,9 +190,9 @@ final class PreviewWebViewTests: XCTestCase {
         const merged = table.querySelector('td[title="A5"]');
         const rowHeight = table.querySelector('td[title="A11"]').closest('tr').getBoundingClientRect().height;
         const width = table.getBoundingClientRect().width;
-        const slider = panel.querySelector('input[type=range]');
-        slider.value = Math.log(2);
-        slider.dispatchEvent(new Event('input',{bubbles:true}));
+        \(Self.zoomTo)
+        const zoomRoot = panel.querySelector('.form-zoom');
+        zoomTo(zoomRoot, zoomRoot.querySelector('.form-scroll'), '--form-scale', 2);
         const scaledWidth = table.getBoundingClientRect().width;
         const scrollWidth = panel.querySelector('.vp-scroll').scrollWidth;
         const color = getComputedStyle(number).color;
@@ -238,38 +220,27 @@ final class PreviewWebViewTests: XCTestCase {
         XCTAssertEqual(values["first"] as? Bool, true)
     }
 
-    func testFormZoomControlsBoundsAndScrollExtents() throws {
+    func testFormZoomBoundsAndScrollExtents() throws {
         let webView = load(try formHTML())
         let values = try XCTUnwrap(evaluate("""
+        \(Self.zoomTo)
         const root = document.querySelector('.form-zoom');
         const viewport = [...root.querySelectorAll('.form-scroll')].find(e => e.getClientRects().length);
         const svg = viewport.querySelector('svg');
-        const slider = root.querySelector('input[type=range]');
-        const output = root.querySelector('output');
         const results = [];
         for (const scale of [0.01, 0.1347, 0.8765, 2.345, 8]) {
-            slider.value = Math.log(scale);
-            slider.dispatchEvent(new Event('input', {bubbles:true}));
+            zoomTo(root, viewport, '--form-scale', scale);
             results.push({scale, width:svg.getBoundingClientRect().width, height:svg.getBoundingClientRect().height,
                 scrollWidth:viewport.scrollWidth, scrollHeight:viewport.scrollHeight,
-                viewportWidth:viewport.clientWidth, viewportHeight:viewport.clientHeight, output:output.value});
+                viewportWidth:viewport.clientWidth, viewportHeight:viewport.clientHeight});
         }
-        root.querySelector('button[aria-label="Zoom form in"]').click();
+        zoomTo(root, viewport, '--form-scale', 100);
         const maximum = svg.getBoundingClientRect().width / 2400;
-        root.querySelector('button[aria-label="Reset form zoom"]').click();
+        zoomTo(root, viewport, '--form-scale', 1);
         const reset = svg.getBoundingClientRect().width / 2400;
-        root.querySelector('button[aria-label="Zoom form out"]').click();
-        const out = svg.getBoundingClientRect().width / 2400;
-        slider.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true, cancelable:true}));
-        const keyboard = svg.getBoundingClientRect().width / 2400;
-        slider.dispatchEvent(new KeyboardEvent('keydown', {key:'End', bubbles:true, cancelable:true}));
-        const end = svg.getBoundingClientRect().width / 2400;
-        slider.dispatchEvent(new KeyboardEvent('keydown', {key:'Home', bubbles:true, cancelable:true}));
-        root.querySelector('button[aria-label="Zoom form out"]').click();
-        return {results, maximum, reset, out, keyboard, end, minimum:svg.getBoundingClientRect().width / 2400,
-            presets:root.querySelectorAll('.form-zoom-choice').length,
-            sliders:root.querySelectorAll('input[type=range]').length,
-            accessible:slider.getAttribute('aria-valuetext')};
+        zoomTo(root, viewport, '--form-scale', 0.0001);
+        return {results, maximum, reset, minimum:svg.getBoundingClientRect().width / 2400,
+            controls:document.querySelectorAll('[class*="zoom-controls"], [class*="zoom-choice"], input[type=range]').length};
         """, in: webView) as? [String: Any])
         let results = try XCTUnwrap(values["results"] as? [[String: Any]])
         XCTAssertEqual(results.count, 5)
@@ -282,18 +253,14 @@ final class PreviewWebViewTests: XCTestCase {
                 XCTAssertEqual(size, original * scale, accuracy: 0.1)
                 XCTAssertEqual(extent, max(viewport, size), accuracy: 1)
             }
-            XCTAssertEqual(result["output"] as? String, "\(Int((scale * 100).rounded()))%")
         }
-        for (key, expected) in [("maximum", 8.0), ("reset", 1.0), ("out", 1 / 1.2),
-                                ("keyboard", 1.05 / 1.2), ("end", 8.0), ("minimum", 0.01)] {
+        for (key, expected) in [("maximum", 8.0), ("reset", 1.0), ("minimum", 0.01)] {
             XCTAssertEqual(try XCTUnwrap(values[key] as? Double), expected, accuracy: 0.001)
         }
-        XCTAssertEqual(values["presets"] as? Int, 0)
-        XCTAssertEqual(values["sliders"] as? Int, 1)
-        XCTAssertEqual(values["accessible"] as? String, "1%")
+        XCTAssertEqual(values["controls"] as? Int, 0, "zoom is pinch and Control-scroll only")
     }
 
-    func testNativeFormMagnificationAnchorsCursorWithoutScalingControlsOrMetadata() throws {
+    func testNativeFormMagnificationAnchorsCursorWithoutScalingHeadingOrMetadata() throws {
         let webView = load(try formHTML())
         let before = try XCTUnwrap(evaluate("""
         const viewport = [...document.querySelectorAll('.form-scroll')].find(e => e.getClientRects().length);
@@ -303,7 +270,6 @@ final class PreviewWebViewTests: XCTestCase {
         const rect = viewport.getBoundingClientRect();
         return {x:rect.left + viewport.clientLeft + 150, y:rect.top + viewport.clientTop + 120,
             heading:document.querySelector('h1').getBoundingClientRect().height,
-            controls:document.querySelector('.form-zoom-controls').getBoundingClientRect().height,
             themes:document.querySelector('.form-themes').getBoundingClientRect().height,
             caption:document.querySelector('.form-caption').textContent};
         """, in: webView) as? [String: Any])
@@ -325,29 +291,27 @@ final class PreviewWebViewTests: XCTestCase {
         return {width:svg.getBoundingClientRect().width, height:svg.getBoundingClientRect().height,
             contentX:(viewport.scrollLeft + 150) / 1.37, contentY:(viewport.scrollTop + 120) / 1.37,
             heading:document.querySelector('h1').getBoundingClientRect().height,
-            controls:document.querySelector('.form-zoom-controls').getBoundingClientRect().height,
             themes:document.querySelector('.form-themes').getBoundingClientRect().height,
             caption:document.querySelector('.form-caption').textContent,
-            output:document.querySelector('.form-zoom-controls output').value};
+            scale:document.querySelector('.form-zoom').style.getPropertyValue('--form-scale')};
         """, in: webView) as? [String: Any])
         for (key, expected) in [("width", 2400 * 1.37), ("height", 1800 * 1.37),
                                 ("contentX", 750), ("contentY", 520)] {
             XCTAssertEqual(try XCTUnwrap(after[key] as? Double), expected, accuracy: 1)
         }
-        for key in ["heading", "controls", "themes"] {
+        for key in ["heading", "themes"] {
             XCTAssertEqual(after[key] as? Double, before[key] as? Double)
         }
         XCTAssertEqual(after["caption"] as? String, before["caption"] as? String)
-        XCTAssertEqual(after["output"] as? String, "137%")
+        XCTAssertEqual(try XCTUnwrap(Double(try XCTUnwrap(after["scale"] as? String))), 1.37, accuracy: 0.0001)
     }
 
     func testFormZoomPersistsAcrossPlatformAppearanceAndPageSwitches() throws {
         let webView = load(try formHTML(large: false))
         let results = try XCTUnwrap(evaluate("""
         const root = document.querySelector('.form-zoom');
-        const slider = root.querySelector('input[type=range]');
-        slider.value = Math.log(1.75);
-        slider.dispatchEvent(new Event('input', {bubbles:true}));
+        \(Self.zoomTo)
+        zoomTo(root, [...root.querySelectorAll('.form-scroll')].find(e => e.getClientRects().length), '--form-scale', 1.75);
         const results = [];
         for (const platform of root.querySelectorAll('.platform-choice')) {
             root.querySelector(`label[for="${platform.id}"]`).click();
@@ -360,15 +324,13 @@ final class PreviewWebViewTests: XCTestCase {
                     if (label) label.click();
                     const svg = [...appearance.querySelectorAll('.form-scroll')]
                         .find(e => e.getClientRects().length).querySelector('svg');
-                    results.push({id:page.id, checked:page.checked, width:svg.getBoundingClientRect().width,
-                        output:root.querySelector('output').value});
+                    results.push({id:page.id, checked:page.checked, width:svg.getBoundingClientRect().width});
                 }
             }
         }
-        root.querySelector('button[aria-label="Zoom form in"]').click();
-        const svg = [...root.querySelectorAll('.form-scroll')].find(e => e.getClientRects().length).querySelector('svg');
-        results.push({id:'after-switch', checked:true, width:svg.getBoundingClientRect().width,
-            output:root.querySelector('output').value});
+        const viewport = [...root.querySelectorAll('.form-scroll')].find(e => e.getClientRects().length);
+        zoomTo(root, viewport, '--form-scale', 2.1);
+        results.push({id:'after-switch', checked:true, width:viewport.querySelector('svg').getBoundingClientRect().width});
         return results;
         """, in: webView) as? [[String: Any]])
         XCTAssertEqual(results.count, 22)
@@ -376,7 +338,6 @@ final class PreviewWebViewTests: XCTestCase {
             let afterSwitch = result["id"] as? String == "after-switch"
             XCTAssertEqual(result["checked"] as? Bool, true, "\(result)")
             XCTAssertEqual(try XCTUnwrap(result["width"] as? Double), afterSwitch ? 1260 : 1050, accuracy: 0.1)
-            XCTAssertEqual(result["output"] as? String, afterSwitch ? "210%" : "175%")
         }
     }
 
@@ -421,60 +382,19 @@ final class PreviewWebViewTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(values["zoomed"] as? Double), 2400 * exp(0.2), accuracy: 0.1)
     }
 
-    func testFormZoomPresetsWorkWithoutViewerScripts() throws {
-        let html = try formHTML()
-        XCTAssertFalse(html.contains("<script"))
-        let configuration = WKWebViewConfiguration()
-        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 860, height: 1000), configuration: configuration)
-        let loaded = expectation(description: "Script-free form loaded")
-        let observer = PreviewHTMLLoadObserver(loaded: loaded)
-        webView.navigationDelegate = observer
-        webView.loadHTMLString(html, baseURL: nil)
-        wait(for: [loaded], timeout: 15)
-        let values = try XCTUnwrap(evaluate("""
-        const root = document.querySelector('.form-zoom');
-        const viewport = [...root.querySelectorAll('.form-scroll')].find(e => e.getClientRects().length);
-        const svg = viewport.querySelector('svg');
-        const results = [];
-        for (const percent of [10, 25, 50, 75, 100, 150, 200, 100]) {
-            root.querySelector(`.form-zoom-controls label[for$="-${percent}"]`).click();
-            results.push({percent, width:svg.getBoundingClientRect().width, height:svg.getBoundingClientRect().height,
-                scrollWidth:viewport.scrollWidth, viewportWidth:viewport.clientWidth});
-        }
-        return {results, presets:root.querySelectorAll('.form-zoom-choice').length,
-            script:typeof globalThis.fourdCanvasZoom};
-        """, in: webView) as? [String: Any])
-        XCTAssertEqual(values["presets"] as? Int, 7)
-        XCTAssertEqual(values["script"] as? String, "undefined")
-        let results = try XCTUnwrap(values["results"] as? [[String: Double]])
-        XCTAssertEqual(results.count, 8)
-        for result in results {
-            let scale = try XCTUnwrap(result["percent"]) / 100
-            XCTAssertEqual(try XCTUnwrap(result["width"]), 2400 * scale, accuracy: 0.1)
-            XCTAssertEqual(try XCTUnwrap(result["height"]), 1800 * scale, accuracy: 0.1)
-            XCTAssertEqual(try XCTUnwrap(result["scrollWidth"]),
-                           max(try XCTUnwrap(result["viewportWidth"]), 2400 * scale), accuracy: 1)
-        }
-    }
-
-    func testOwnedViewerEnablesContinuousControlsWithoutPageScripts() throws {
+    func testOwnedViewerEnablesPinchZoomWithoutPageScripts() throws {
         let webView = load()
         XCTAssertFalse(webView.configuration.defaultWebpagePreferences.allowsContentJavaScript)
         XCTAssertFalse(webView.configuration.websiteDataStore.isPersistent)
         XCTAssertFalse(webView.allowsMagnification)
         let values = try XCTUnwrap(evaluate("""
         return {
-            presets:document.querySelectorAll('.diagram-zoom-choice').length,
-            sliders:document.querySelectorAll('.diagram-zoom-controls input[type=range]').length,
-            outputs:[...document.querySelectorAll('.diagram-zoom-controls output')].map(e => e.value),
+            controls:document.querySelectorAll('[class*="zoom-controls"], [class*="zoom-choice"], input[type=range]').length,
             bridge:typeof globalThis.webkit?.messageHandlers?.fourdCanvasZoom,
             pageScale:window.devicePixelRatio
         };
         """, in: webView) as? [String: Any])
-        XCTAssertEqual(values["presets"] as? Int, 0)
-        XCTAssertEqual(values["sliders"] as? Int, 2)
-        XCTAssertEqual(values["outputs"] as? [String], ["100%", "100%"])
+        XCTAssertEqual(values["controls"] as? Int, 0)
         XCTAssertEqual(values["bridge"] as? String, "undefined")
         XCTAssertEqual(try evaluate("return typeof globalThis.fourdCanvasZoom;", in: webView, world: .page) as? String, "undefined")
     }
@@ -557,50 +477,41 @@ final class PreviewWebViewTests: XCTestCase {
             let local = NSPoint(x: x, y: webView.isFlipped ? y : webView.bounds.height - y)
             let location = webView.convert(local, to: nil)
 
-            for (delta, expected) in [(log(1.25), "125%"), (-log(1.25), "100%")] {
+            for (delta, expected) in [(log(1.25), 1.25), (-log(1.25), 1.0)] {
                 for (phase, amount) in [(NSEvent.Phase.began, 0.0), (.changed, delta)] {
                     webView.magnify(with: PreviewMagnificationEvent(point: location, delta: amount, phase: phase))
                 }
-                XCTAssertEqual(try evaluate("""
-                return document.querySelector('.diagram-zoom-controls output').value;
-                """, in: webView) as? String, expected)
+                let scale = try XCTUnwrap(evaluate("""
+                return Math.round(parseFloat(document.querySelector('.structure-diagram')
+                    .style.getPropertyValue('--diagram-scale')) * 100) / 100;
+                """, in: webView) as? Double)
+                XCTAssertEqual(scale, expected, accuracy: 0.001)
                 webView.magnify(with: PreviewMagnificationEvent(point: location, delta: 0, phase: .ended))
             }
-            try click("button[aria-label=\"Zoom diagram in\"]", in: webView, window: window)
-            XCTAssertEqual(try evaluate("return document.querySelector('.diagram-zoom-controls output').value;",
-                                        in: webView) as? String, "120%")
-            try click("button[aria-label=\"Reset diagram zoom\"]", in: webView, window: window)
         }
     }
 
-    func testSliderButtonsKeyboardResetAndBoundsKeepScrollExtentCorrect() throws {
+    func testWheelZoomBoundsKeepScrollExtentCorrect() throws {
         let webView = load()
         let values = try XCTUnwrap(evaluate("""
+        \(Self.zoomTo)
         const root = document.querySelector('.structure-diagram');
         const viewport = root.querySelector('.diagram-viewport');
         const svg = root.querySelector('svg');
         const original = svg.getBoundingClientRect().width;
-        const slider = root.querySelector('input[type=range]');
-        const output = root.querySelector('output');
         const results = [];
         for (const scale of [0.01, 0.1347, 0.8765, 2.345, 8]) {
-            slider.value = Math.log(scale);
-            slider.dispatchEvent(new Event('input', {bubbles:true}));
+            zoomTo(root, viewport, '--diagram-scale', scale);
             results.push({scale, width:svg.getBoundingClientRect().width,
-                scroll:viewport.scrollWidth, viewport:viewport.clientWidth, output:output.value});
+                scroll:viewport.scrollWidth, viewport:viewport.clientWidth});
         }
-        root.querySelector('button[aria-label="Zoom diagram in"]').click();
+        zoomTo(root, viewport, '--diagram-scale', 100);
         const maximum = svg.getBoundingClientRect().width / original;
-        root.querySelector('button[aria-label="Reset diagram zoom"]').click();
+        zoomTo(root, viewport, '--diagram-scale', 1);
         const reset = svg.getBoundingClientRect().width / original;
-        root.querySelector('button[aria-label="Zoom diagram out"]').click();
-        const out = svg.getBoundingClientRect().width / original;
-        slider.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true, cancelable:true}));
-        const keyboard = svg.getBoundingClientRect().width / original;
-        slider.dispatchEvent(new KeyboardEvent('keydown', {key:'Home', bubbles:true, cancelable:true}));
-        root.querySelector('button[aria-label="Zoom diagram out"]').click();
+        zoomTo(root, viewport, '--diagram-scale', 0.0001);
         const minimum = svg.getBoundingClientRect().width / original;
-        return {original, results, maximum, reset, out, keyboard, minimum};
+        return {original, results, maximum, reset, minimum};
         """, in: webView) as? [String: Any])
         let original = try XCTUnwrap(values["original"] as? Double)
         let results = try XCTUnwrap(values["results"] as? [[String: Any]])
@@ -611,10 +522,8 @@ final class PreviewWebViewTests: XCTestCase {
             let viewport = try XCTUnwrap(result["viewport"] as? Double)
             XCTAssertEqual(width, original * scale, accuracy: 0.1)
             XCTAssertEqual(try XCTUnwrap(result["scroll"] as? Double), max(viewport, width), accuracy: 1)
-            XCTAssertEqual(result["output"] as? String, "\(Int((scale * 100).rounded()))%")
         }
-        for (key, expected) in [("maximum", 8.0), ("reset", 1.0), ("out", 1 / 1.2),
-                                ("keyboard", 1.05 / 1.2), ("minimum", 0.01)] {
+        for (key, expected) in [("maximum", 8.0), ("reset", 1.0), ("minimum", 0.01)] {
             XCTAssertEqual(try XCTUnwrap(values[key] as? Double), expected, accuracy: 0.001)
         }
     }
@@ -731,7 +640,7 @@ final class PreviewWebViewTests: XCTestCase {
             loaded.fulfill()
         }
         wait(for: [cancelled, loaded], timeout: 15)
-        XCTAssertEqual(try evaluate("return document.querySelectorAll('input[type=range]').length;", in: webView) as? Int, 2)
+        XCTAssertEqual(try evaluate("return typeof globalThis.fourdCanvasZoom?.magnify;", in: webView) as? String, "function")
     }
 
     func testOtherPreviewFamiliesRemainUsable() throws {
@@ -741,7 +650,7 @@ final class PreviewWebViewTests: XCTestCase {
         let values = try XCTUnwrap(evaluate("""
         return {
             forms:document.querySelectorAll('.form-preview').length,
-            sliders:document.querySelectorAll('.diagram-zoom-controls').length,
+            sliders:document.querySelectorAll('[class*="zoom-controls"]').length,
             formInputs:document.querySelectorAll('.theme-choice').length,
             zoomOutside:globalThis.fourdCanvasZoom.magnify(10, 10, 0.5)
         };

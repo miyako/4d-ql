@@ -48,7 +48,7 @@ enum ViewProPreviewRenderer {
         if !sheets.contains(where: { $0.index == selected.index }) { sheets[sheets.count - 1] = selected }
         selected = sheets.first { $0.index == selected.index } ?? sheets[0]
         let id = "vp-\(escape(identifier))"
-        var html = "<style>\(css)\(CanvasZoomControls.css(kind: "form"))"
+        var html = "<style>\(css)"
         for sheet in sheets {
             html += "#\(id)-\(sheet.index):checked~.vp-panels>.vp-panel-\(sheet.index){display:block}"
             html += "#\(id)-\(sheet.index):checked~.vp-tabs>label[for=\"\(id)-\(sheet.index)\"]{background:var(--accent);color:white}"
@@ -63,7 +63,6 @@ enum ViewProPreviewRenderer {
         html += "</div><div class=\"vp-panels\">"
         for sheet in sheets {
             html += "<div class=\"vp-panel vp-panel-\(sheet.index)\"><div class=\"form-zoom\">"
-            html += CanvasZoomControls.render(kind: "form", identifier: "\(identifier)-sheet-\(sheet.index)", viewport: ".form-zoom-content", scaleProperty: "--form-scale")
             html += "<div class=\"form-zoom-content\"><div class=\"form-scroll vp-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"\(escape(sheet.name)) spreadsheet\">"
             html += renderSheet(sheet)
             html += "</div></div></div></div>"

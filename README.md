@@ -146,12 +146,11 @@ Form previews use a self-contained SVG canvas, not a running 4D instance.
 They preserve JSON object declaration order (paint order), include page 0
 behind every numbered page, honor saved coordinates and form-size anchors,
 and provide scrollable canvases and script-free page/appearance selectors.
-Quick Look adds catalog-style, cursor-centered pinch zoom, a logarithmic
-slider, +/− buttons, a 100% reset and drag-to-pan over the form canvas.
-Zoom ranges from 1% to 800% and persists across platform, appearance and page
+Quick Look adds catalog-style, cursor-centered pinch zoom and drag-to-pan
+over the form canvas; there are no zoom buttons or slider. Zoom ranges from 1% to 800% and persists across platform, appearance and page
 switches without scaling the selectors or metadata. Ordinary scrolling remains
 available; Control-scroll also zooms inside the canvas. Standalone HTML stays
-script-free with 10%–200% zoom presets.
+script-free and has no zoom controls (use the browser's own zoom).
 Text uses CoreText shaping and word-boundary line breaks rather than
 summing individual character widths. Composed characters, explicit blank
 lines and font traits are preserved; text remains clipped to saved bounds.
@@ -430,12 +429,12 @@ The web view resizes inside an unflipped AppKit root view rather than acting
 as the remote controller's root itself. Native magnification events are handled
 directly, so canvas pinch does not depend on a local gesture recognizer being
 driven when Finder returns to a cached preview.
-Pinch over the diagram for continuous, cursor-centered zoom, use the logarithmic
-slider or +/- buttons, and select 100% to reset. Zoom ranges from 1% to 800%;
+Pinch over the diagram for continuous, cursor-centered zoom; there are no zoom
+buttons or slider, so a click on the preview is never taken for a zoom control.
+Zoom ranges from 1% to 800%;
 only the SVG and its scrollable extent scale, not the surrounding preview.
 Two-finger scrolling pans the diagram; dragging its canvas also pans.
-The controls support keyboard navigation. Magnification outside a diagram
-does not zoom the page.
+Magnification outside a diagram does not zoom the page.
 
 The viewer installs its own interaction code in an isolated WebKit content world.
 Document-supplied JavaScript is disabled, external navigation and resource loads
@@ -443,7 +442,7 @@ are blocked, and no project-folder base URL or native script bridge is exposed.
 The sandboxed preview extension requires the network-client entitlement for
 WebKit subprocess communication even though preview content cannot load remote
 resources. The host and project service do not receive that entitlement.
-CLI HTML remains script-free with 10%-200% zoom presets as a portable fallback.
+CLI HTML remains script-free and has no zoom controls.
 Scroll within the diagram and hover names or
 connectors for details. Table headings are centered; relation names appear
 only in connector tooltips to keep the diagram uncluttered.
@@ -496,7 +495,7 @@ Sources/
     HTMLRenderer.swift   the only place that knows about HTML/CSS
     PreviewPipeline.swift
   FourDQuickLookExtension/  view-based QLPreviewingController with project authorization
-  FourDQuickLookUI/       owned WKWebView and isolated canvas zoom/pan controls
+  FourDQuickLookUI/       owned WKWebView and isolated canvas pinch-zoom/pan handling
   FourDProjectAccess/    read-only authorization and bounded shared-preview exchange
   FourDQuickLookHost/    hosting app and sandboxed project-preview helper
   fourdql/               CLI using the same pipeline
@@ -531,7 +530,7 @@ drag **4D Quick Look** to Applications, and open it once so macOS registers the
 preview extension. The app is signed with a Developer ID and notarized. If
 Finder still shows the old preview, run `qlmanage -r`.
 
-If zoom or buttons stop responding after switching Finder items, check which
+If pinch zoom stops responding after switching Finder items, check which
 extension Finder is actually using. Current source accepts first-mouse input
 even when the remotely hosted preview window is not key. An older development
 extension can shadow an updated app, including under a different bundle ID:
@@ -735,9 +734,9 @@ build/finder-preview-focus Tests/FourDFileKitTests/Fixtures/catalog.4DCatalog
 This closes any existing Quick Look window and opens the supplied catalog.
 It sends native Control-wheel and mouse input, then repeats the checks after
 selecting a temporary text file and a folder while Quick Look stays open.
-Each return must accept wheel zoom, a single reset click, and a single zoom-in
-click (120%). It uses Accessibility output to verify results rather than
-invoking JavaScript or accessibility button actions. It needs an unlocked
+Each return must present the diagram canvas again. Pinch and Control-scroll
+zoom are covered by `PreviewWebViewTests`. It uses Accessibility output to
+verify results rather than invoking JavaScript or accessibility button actions. It needs an unlocked
 desktop, Automation and Accessibility permission, and the intended extension
 registered as above. Do not use other apps while it runs; native input requires
 Finder to stay in the foreground. It does not synthesize physical trackpad pinch gestures.

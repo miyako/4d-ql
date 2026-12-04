@@ -268,9 +268,9 @@ open workbook.html
 
 The generated page contains its styles and supported embedded artwork.
 It does not require the Quick Look app or a local web server. Script-free
-selectors and zoom presets work where supplied by the preview. Native
-Quick Look pinch zoom and drag controls belong to the app's viewer, not to
-the standalone HTML page.
+selectors work where supplied by the preview. Native Quick Look pinch zoom
+and drag-to-pan belong to the app's viewer; the standalone HTML page has no
+zoom controls.
 
 ### Process multiple files safely
 
