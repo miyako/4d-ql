@@ -1,5 +1,8 @@
 # macOS session handover
 
+> **Editor status is superseded by [HANDOVER-4WP-EDITOR.md](HANDOVER-4WP-EDITOR.md)** (2026-12-05). The "Write Pro editor"
+> section below predates #68-#84. The Swift/Windows items here are unchanged.
+
 Written at the end of a cloud (Linux) session so work can resume on a Mac. Repo
 state described here is `main` at `bae7551` (#73 merged). Everything below marked
 **not verified** could not be checked from Linux.
