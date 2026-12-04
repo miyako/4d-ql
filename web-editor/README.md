@@ -6,6 +6,8 @@ the 4D runtime. Files are processed in the browser and are not uploaded.
 
 ## Roadmap and status
 
+Resuming this project in a new session: start with [docs/HANDOVER-4WP-EDITOR.md](../docs/HANDOVER-4WP-EDITOR.md).
+
 Status snapshot: `main` at
 [`8eb85ce` / #68](https://github.com/miyako/4d-ql/pull/68) (M4d, rules between columns), the latest editor feature, deployed.
 Later `main` commits (#70–#74) concern the Swift Quick Look preview and Windows handler, not the editor.
