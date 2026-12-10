@@ -155,6 +155,24 @@ final class ViewProTests: XCTestCase {
         XCTAssertEqual(try native("enriched").sheets.filter(\.visible).count, 2)
     }
 
+    func testSharedFormulasResolveRelativeToTheirBaseCell() throws {
+        // SpreadJS 17 writes {"si": n} in each cell of a filled range and keeps the text once per sheet.
+        let source = #"""
+        {"version":1,"spreadJS":{"version":"17.1.0","sheets":{"S":{"columnCount":11,
+          "sharedFormulas":{"0":{"formula":"SUM(D7:H7)","baseRow":6,"baseColumn":8,"lastRow":62,"lastColumn":8},
+                            "1":{"formula":"SUM($D7:D$62)&\"A1\"","baseRow":62,"baseColumn":3,"lastRow":62,"lastColumn":7},
+                            "nextIndex":2},
+          "data":{"dataTable":{"6":{"8":{"value":0,"formula":{"si":0}}},"7":{"8":{"value":0,"formula":{"si":0}}},
+                               "62":{"5":{"value":0,"formula":{"si":1}}}}}}}}}
+        """#
+        let cells = try ViewProFileAnalyzer.parse(Data(source.utf8), fileName: "shared.4vp").sheets[0].cells
+        XCTAssertEqual(cells.map(\.formula), ["SUM(D7:H7)", "SUM(D8:H8)", "SUM($D7:F$62)&\"A1\""])
+        XCTAssertEqual(ViewProFileAnalyzer.offsetReferences("LOG10(A2)+Sheet2!B$3+'My A1'!C1", rows: -1, columns: 1),
+                       "LOG10(B1)+Sheet2!C$3+'My A1'!#REF!")
+        let missing = source.replacingOccurrences(of: #"{"si":1}"#, with: #"{"si":7}"#)
+        XCTAssertThrowsError(try ViewProFileAnalyzer.parse(Data(missing.utf8), fileName: "missing.4vp"))
+    }
+
     func testMalformedAndExcessiveDocumentsProduceExplicitErrors() throws {
         for source in [
             "{}", #"{"version":2,"spreadJS":{"sheets":{}}}"#,
