@@ -248,7 +248,7 @@ enum ViewProPreviewRenderer {
     .vp-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
     .vp-tabs label{padding:6px 12px;border:1px solid var(--line);border-radius:5px;cursor:pointer}
     .vp-panel{display:none}.vp-scroll{overflow:auto;max-height:70vh;background:#f4f4f4}
-    .vp-grid{border-collapse:collapse;table-layout:fixed;width:max-content;background:white;color:#222;font:11pt Calibri,Arial,sans-serif;transform:scale(var(--form-scale,1));transform-origin:top left;margin:0}
+    .vp-grid{border-collapse:collapse;table-layout:fixed;width:max-content;background:white;color:#222;font:11pt Calibri,Arial,sans-serif;zoom:var(--form-scale,1);margin:0}
     .vp-grid th,.vp-grid td{box-sizing:border-box;border:1px solid #d9d9d9;padding:2px 4px;min-width:0}
     .vp-grid th{font:12px -apple-system,system-ui,sans-serif;text-align:center;background:#f0f0f0;color:#555}
     .vp-grid td{white-space:pre;overflow:hidden;font-weight:normal;padding:0 3px}
