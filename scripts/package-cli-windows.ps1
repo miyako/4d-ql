@@ -210,7 +210,7 @@ try {
         'Brotli-LICENSE.txt' = 'https://raw.githubusercontent.com/google/brotli/v1.1.0/LICENSE'
     }
     if (@($records.File | Where-Object { $_ -match '^(msvcp|msvcr|vcruntime|concrt|vcomp)\d' }).Count -gt 0) {
-        $noticeSources['MSVC-REDISTRIBUTION.docx'] = 'https://visualstudio.microsoft.com/wp-content/uploads/2021/09/Visual-C-Runtime-2015-2022-License-1.docx'
+        $noticeSources['MSVC-REDISTRIBUTION.docx'] = 'https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual-C-Runtime-2015-2022-License-1-2-1.docx'
     }
     foreach ($entry in $noticeSources.GetEnumerator()) {
         $destination = Join-Path $notices $entry.Key
