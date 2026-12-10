@@ -67,6 +67,7 @@ public struct ViewProFileAnalyzer: FileAnalyzer {
         // SpreadJS can retain row/column styles without saving size metadata.
         try addAxisStyles(data?["rowDataArray"], to: &rows, count: rowCount, named: styles)
         try addAxisStyles(data?["columnDataArray"], to: &columns, count: columnCount, named: styles)
+        let shared = try sharedFormulas(source["sharedFormulas"])
         var cells: [ViewProCell] = []
         if let table = data?["dataTable"] {
             guard case .object = table else { throw ViewProError.invalid("dataTable must be an object.") }
@@ -83,8 +84,8 @@ public struct ViewProFileAnalyzer: FileAnalyzer {
                     let node = column.value
                     var runs: [ViewProTextRun] = []
                     let value = try cellValue(node["value"], runs: &runs, named: styles, warnings: &warnings)
-                    if let formula = node["formula"], formula.string == nil { throw ViewProError.invalid("Cell formula must be text.") }
-                    var cell = ViewProCell(row: r, column: c, value: value, formula: node["formula"]?.string,
+                    let formula = try formulaText(node["formula"], row: r, column: c, shared: shared)
+                    var cell = ViewProCell(row: r, column: c, value: value, formula: formula,
                                            formattedText: node["style"]?["formatInfo"]?["text"]?.string,
                                            style: try style(node["style"], named: styles),
                                            link: node["hyperlink"]?["url"]?.string)
@@ -161,6 +162,97 @@ public struct ViewProFileAnalyzer: FileAnalyzer {
             warnings.append("Unsupported array cell values are shown as [Array].")
             return .text("[Array]")
         }
+    }
+
+    /// SpreadJS 17+ stores formulas repeated across a range once, in the sheet's `sharedFormulas`,
+    /// and writes `{"si": index}` in each cell; the text is relative to the range's base cell.
+    struct SharedFormula { var formula: String; var baseRow: Int; var baseColumn: Int }
+
+    private static func sharedFormulas(_ value: FormValue?) throws -> [Int: SharedFormula] {
+        guard let value else { return [:] }
+        guard case .object = value else { throw ViewProError.invalid("sharedFormulas must be an object.") }
+        guard value.members.count <= 20_000 else { throw ViewProError.limit("More than 20,000 shared formulas.") }
+        var result: [Int: SharedFormula] = [:]
+        for member in value.members where member.name != "nextIndex" {
+            guard let index = Int(member.name), index >= 0, result[index] == nil,
+                  let formula = member.value["formula"]?.string,
+                  let row = integer(member.value["baseRow"]), let column = integer(member.value["baseColumn"]),
+                  row >= 0, column >= 0 else { throw ViewProError.invalid("Invalid shared formula \(member.name).") }
+            result[index] = SharedFormula(formula: formula, baseRow: row, baseColumn: column)
+        }
+        return result
+    }
+
+    private static func formulaText(_ value: FormValue?, row: Int, column: Int, shared: [Int: SharedFormula]) throws -> String? {
+        guard let value else { return nil }
+        if case .null = value { return nil }
+        if let text = value.string { return text }
+        guard case .object = value, let index = integer(value["si"]) else {
+            throw ViewProError.invalid("Cell formula must be text or a shared-formula reference.")
+        }
+        guard let definition = shared[index] else { throw ViewProError.invalid("Shared formula \(index) is not defined.") }
+        return offsetReferences(definition.formula, rows: row - definition.baseRow, columns: column - definition.baseColumn)
+    }
+
+    /// Shifts the relative A1 references of `formula` as SpreadJS does when it copies a formula;
+    /// `$`-anchored parts stay put, and text inside string literals or quoted sheet names is left alone.
+    static func offsetReferences(_ formula: String, rows: Int, columns: Int) -> String {
+        guard rows != 0 || columns != 0 else { return formula }
+        let chars = Array(formula)
+        func isLetter(_ c: Character) -> Bool { c.isASCII && c.isLetter }
+        func isDigit(_ c: Character) -> Bool { c.isASCII && c.isNumber }
+        func isWord(_ c: Character) -> Bool { c.isLetter || c.isNumber || c == "_" || c == "." }
+        var output = ""
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+            if c == "\"" || c == "'" {
+                var j = i + 1
+                while j < chars.count {
+                    if chars[j] == c { if j + 1 < chars.count, chars[j + 1] == c { j += 2; continue }; break }
+                    j += 1
+                }
+                let end = min(j, chars.count - 1)
+                output += String(chars[i...end]); i = end + 1; continue
+            }
+            if (c == "$" || isLetter(c)), i == 0 || !isWord(chars[i - 1]) && chars[i - 1] != "$" {
+                var j = i
+                let columnAbsolute = chars[j] == "$"; if columnAbsolute { j += 1 }
+                let letterStart = j
+                while j < chars.count, isLetter(chars[j]) { j += 1 }
+                let letters = String(chars[letterStart..<j]).uppercased()
+                let rowAbsolute = j < chars.count && chars[j] == "$"; if rowAbsolute { j += 1 }
+                let digitStart = j
+                while j < chars.count, isDigit(chars[j]) { j += 1 }
+                let digits = String(chars[digitStart..<j])
+                let followed = j < chars.count && (isWord(chars[j]) || chars[j] == "(" || chars[j] == "!")
+                if (1...3).contains(letters.count), !digits.isEmpty, !followed, let rowNumber = Int(digits), rowNumber > 0 {
+                    let columnNumber = letters.unicodeScalars.reduce(0) { $0 * 26 + Int($1.value) - 64 }
+                    let newColumn = columnAbsolute ? columnNumber : columnNumber + columns
+                    let newRow = rowAbsolute ? rowNumber : rowNumber + rows
+                    if newColumn < 1 || newRow < 1 { output += "#REF!" } else {
+                        output += (columnAbsolute ? "$" : "") + columnLetters(newColumn) + (rowAbsolute ? "$" : "") + String(newRow)
+                    }
+                    i = j; continue
+                }
+                // Not a cell reference: copy the whole word so its tail is not misread.
+                while j < chars.count, isWord(chars[j]) { j += 1 }
+                output += String(chars[i..<max(j, i + 1)]); i = max(j, i + 1); continue
+            }
+            if isWord(c) {
+                var j = i
+                while j < chars.count, isWord(chars[j]) { j += 1 }
+                output += String(chars[i..<j]); i = j; continue
+            }
+            output.append(c); i += 1
+        }
+        return output
+    }
+
+    private static func columnLetters(_ number: Int) -> String {
+        var n = number, result = ""
+        while n > 0 { let r = (n - 1) % 26; result = String(UnicodeScalar(65 + r)!) + result; n = (n - 1) / 26 }
+        return result
     }
 
     private static func namedStyles(_ value: FormValue?) throws -> [String: FormValue] {
